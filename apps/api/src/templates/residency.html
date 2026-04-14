@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Certificate of Residency</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 12pt;
+      line-height: 1.6;
+      color: #000;
+      padding: 0;
+    }
+    .container {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 15mm 20mm;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+      border-bottom: 3px double #000;
+      padding-bottom: 15px;
+    }
+    .header .republic {
+      font-size: 11pt;
+      font-weight: normal;
+      margin-bottom: 2px;
+    }
+    .header .province {
+      font-size: 11pt;
+      margin-bottom: 2px;
+    }
+    .header .municipality {
+      font-size: 12pt;
+      margin-bottom: 2px;
+    }
+    .header .barangay {
+      font-size: 16pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .header .office {
+      font-size: 14pt;
+      font-weight: bold;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .title {
+      text-align: center;
+      font-size: 18pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 5px;
+      margin: 30px 0;
+      text-decoration: underline;
+    }
+    .control-info {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      font-size: 10pt;
+    }
+    .body-text {
+      text-align: justify;
+      text-indent: 50px;
+      margin-bottom: 15px;
+      font-size: 12pt;
+      line-height: 1.8;
+    }
+    .body-text .name {
+      font-weight: bold;
+      text-transform: uppercase;
+      text-decoration: underline;
+    }
+    .details-table {
+      width: 80%;
+      margin: 20px auto;
+      border-collapse: collapse;
+    }
+    .details-table td {
+      padding: 5px 10px;
+      font-size: 12pt;
+    }
+    .details-table td:first-child {
+      font-weight: bold;
+      width: 40%;
+    }
+    .purpose {
+      text-indent: 50px;
+      margin-bottom: 15px;
+      font-size: 12pt;
+      line-height: 1.8;
+    }
+    .issued-info {
+      margin-top: 20px;
+      margin-bottom: 30px;
+      font-size: 12pt;
+    }
+    .signature-block {
+      margin-top: 50px;
+      text-align: center;
+    }
+    .signature-block .name {
+      font-weight: bold;
+      text-transform: uppercase;
+      font-size: 13pt;
+      border-top: 1px solid #000;
+      display: inline-block;
+      padding-top: 5px;
+      min-width: 250px;
+    }
+    .signature-block .position {
+      font-size: 11pt;
+      margin-top: 2px;
+    }
+    .footer {
+      margin-top: 60px;
+      font-size: 9pt;
+      border-top: 1px solid #ccc;
+      padding-top: 10px;
+    }
+    .footer .or-info {
+      display: flex;
+      justify-content: space-between;
+    }
+    .qr-code {
+      position: absolute;
+      bottom: 30mm;
+      right: 25mm;
+    }
+    .qr-code img {
+      width: 80px;
+      height: 80px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="republic">Republic of the Philippines</div>
+      <div class="province">Province of {{PROVINCE}}</div>
+      <div class="municipality">Municipality of {{MUNICIPALITY}}</div>
+      <div class="barangay">Barangay {{BARANGAY_NAME}}</div>
+      <div class="office">Office of the Punong Barangay</div>
+    </div>
+
+    <div class="title">Certificate of Residency</div>
+
+    <div class="control-info">
+      <span>Control No.: {{CONTROL_NUMBER}}</span>
+      <span>Date: {{DATE_ISSUED}}</span>
+    </div>
+
+    <div class="body-text">
+      <strong>TO WHOM IT MAY CONCERN:</strong>
+    </div>
+
+    <div class="body-text">
+      This is to certify that <span class="name">{{RESIDENT_NAME}}</span>
+      whose personal details are presented below, is a bonafide resident of
+      this barangay.
+    </div>
+
+    <table class="details-table">
+      <tr>
+        <td>Complete Name:</td>
+        <td>{{RESIDENT_NAME}}</td>
+      </tr>
+      <tr>
+        <td>Address:</td>
+        <td>{{ADDRESS}}, Barangay {{BARANGAY_NAME}}, {{MUNICIPALITY}}, {{PROVINCE}}</td>
+      </tr>
+      <tr>
+        <td>Date of Birth:</td>
+        <td>{{BIRTH_DATE}}</td>
+      </tr>
+      <tr>
+        <td>Place of Birth:</td>
+        <td>{{BIRTH_PLACE}}</td>
+      </tr>
+      <tr>
+        <td>Gender:</td>
+        <td>{{GENDER}}</td>
+      </tr>
+      <tr>
+        <td>Civil Status:</td>
+        <td>{{CIVIL_STATUS}}</td>
+      </tr>
+      <tr>
+        <td>Citizenship:</td>
+        <td>{{CITIZENSHIP}}</td>
+      </tr>
+    </table>
+
+    <div class="purpose">
+      This certification is being issued upon the request of the above-named
+      person for <strong>{{PURPOSE}}</strong> purposes and for whatever legal
+      purpose it may serve.
+    </div>
+
+    <div class="issued-info">
+      <p>Issued this <strong>{{DATE_ISSUED}}</strong> at the Office of the
+      Punong Barangay, Barangay {{BARANGAY_NAME}}, {{MUNICIPALITY}}, {{PROVINCE}}.</p>
+    </div>
+
+    <div class="signature-block">
+      <div class="name">{{CAPTAIN_NAME}}</div>
+      <div class="position">Punong Barangay</div>
+    </div>
+
+    <div class="footer">
+      <div class="or-info">
+        <span>O.R. No.: {{OR_NUMBER}}</span>
+        <span>Date Issued: {{DATE_ISSUED}}</span>
+      </div>
+      <div style="margin-top: 5px;">
+        <em>Not valid without official seal and signature.</em>
+      </div>
+    </div>
+
+    <div class="qr-code">
+      <img src="{{QR_CODE}}" alt="QR Verification Code" />
+    </div>
+  </div>
+</body>
+</html>

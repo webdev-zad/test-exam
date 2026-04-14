@@ -1,0 +1,407 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ──────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  CAPTAIN
+  SECRETARY
+  KAGAWAD
+  CASHIER
+  VIEWER
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum CivilStatus {
+  SINGLE
+  MARRIED
+  WIDOWED
+  SEPARATED
+  DIVORCED
+}
+
+enum VoterStatus {
+  REGISTERED
+  NOT_REGISTERED
+}
+
+enum DocumentType {
+  CLEARANCE
+  RESIDENCY
+  INDIGENCY
+  GOOD_MORAL
+  BUSINESS_PERMIT_ENDORSEMENT
+  COHABITATION
+  GUARDIANSHIP
+}
+
+enum DocumentStatus {
+  PENDING
+  PROCESSING
+  READY
+  RELEASED
+  CANCELLED
+}
+
+enum BlotterStatus {
+  FILED
+  ONGOING
+  MEDIATED
+  SETTLED
+  ESCALATED
+}
+
+enum IncidentType {
+  PHYSICAL_INJURY
+  ORAL_DEFAMATION
+  THEFT
+  TRESPASSING
+  DISTURBANCE_OF_PEACE
+  DOMESTIC_VIOLENCE
+  PROPERTY_DAMAGE
+  OTHER
+}
+
+enum PaymentMethod {
+  CASH
+  GCASH
+  MAYA
+}
+
+enum OfficialPosition {
+  CAPTAIN
+  KAGAWAD
+  SK_CHAIRMAN
+  SECRETARY
+  TREASURER
+  TANOD
+}
+
+enum SubscriptionPlan {
+  BASIC
+  STANDARD
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  GRACE_PERIOD
+  SUSPENDED
+  CANCELLED
+}
+
+// ─── MODELS ─────────────────────────────────────────────────────────────────
+
+model Barangay {
+  id                    String             @id @default(uuid())
+  name                  String
+  municipality          String
+  province              String
+  region                String
+  logoUrl               String?
+  address               String
+  contactNumber         String
+  email                 String
+  barangayCode          String             @unique
+  subscriptionPlan      SubscriptionPlan   @default(BASIC)
+  subscriptionStatus    SubscriptionStatus @default(ACTIVE)
+  subscriptionStartDate DateTime?
+  subscriptionEndDate   DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  users             User[]
+  residents         Resident[]
+  households        Household[]
+  documentRequests  DocumentRequest[]
+  documentTemplates DocumentTemplate[]
+  blotterRecords    BlotterRecord[]
+  officialReceipts  OfficialReceipt[]
+  feeConfigurations FeeConfiguration[]
+  officials         BarangayOfficial[]
+  auditLogs         AuditLog[]
+
+  @@map("barangays")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         UserRole  @default(VIEWER)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  barangayId   String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  barangay           Barangay?         @relation(fields: [barangayId], references: [id], onDelete: SetNull)
+  refreshTokens      RefreshToken[]
+  processedDocuments DocumentRequest[] @relation("ProcessedByUser")
+  issuedReceipts     OfficialReceipt[] @relation("IssuedByUser")
+  filedBlotters      BlotterRecord[]   @relation("FiledByUser")
+  auditLogs          AuditLog[]
+  voidedReceipts     OfficialReceipt[] @relation("VoidedByUser")
+
+  @@unique([email, barangayId])
+  @@index([barangayId])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Resident {
+  id                    String      @id @default(uuid())
+  firstName             String
+  lastName              String
+  middleName            String?
+  suffix                String?
+  birthDate             DateTime
+  birthPlace            String
+  gender                Gender
+  civilStatus           CivilStatus
+  citizenship           String
+  religion              String?
+  occupation            String?
+  educationalAttainment String?
+  voterStatus           VoterStatus @default(NOT_REGISTERED)
+  contactNumber         String?
+  email                 String?
+  photoUrl              String?
+  isArchived            Boolean     @default(false)
+  householdId           String?
+  barangayId            String
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  barangay            Barangay          @relation(fields: [barangayId], references: [id], onDelete: Cascade)
+  household           Household?        @relation("HouseholdMembers", fields: [householdId], references: [id], onDelete: SetNull)
+  documentRequests    DocumentRequest[]
+  complainantBlotters BlotterRecord[]   @relation("ComplainantResident")
+  respondentBlotters  BlotterRecord[]   @relation("RespondentResident")
+  officialReceipts    OfficialReceipt[] @relation("PayerResident")
+  officialPosition    BarangayOfficial? @relation("OfficialResident")
+  headOfHousehold     Household?        @relation("HeadResident")
+
+  @@index([barangayId])
+  @@index([householdId])
+  @@index([lastName, firstName])
+  @@map("residents")
+}
+
+model Household {
+  id             String   @id @default(uuid())
+  houseNumber    String
+  street         String
+  purok          String
+  barangayId     String
+  headResidentId String?  @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  barangay     Barangay   @relation(fields: [barangayId], references: [id], onDelete: Cascade)
+  residents    Resident[] @relation("HouseholdMembers")
+  headResident Resident?  @relation("HeadResident", fields: [headResidentId], references: [id], onDelete: SetNull)
+
+  @@index([barangayId])
+  @@map("households")
+}
+
+model DocumentRequest {
+  id            String         @id @default(uuid())
+  controlNumber String         @unique
+  residentId    String
+  documentType  DocumentType
+  purpose       String
+  requestDate   DateTime       @default(now())
+  releaseDate   DateTime?
+  status        DocumentStatus @default(PENDING)
+  processedById String?
+  orNumber      String?
+  amountPaid    Decimal?       @db.Decimal(10, 2)
+  remarks       String?
+  barangayId    String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  resident    Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  processedBy User?    @relation("ProcessedByUser", fields: [processedById], references: [id], onDelete: SetNull)
+  barangay    Barangay @relation(fields: [barangayId], references: [id], onDelete: Cascade)
+
+  @@index([barangayId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([residentId])
+  @@map("document_requests")
+}
+
+model DocumentTemplate {
+  id           String       @id @default(uuid())
+  barangayId   String
+  documentType DocumentType
+  htmlTemplate String       @db.Text
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  barangay Barangay @relation(fields: [barangayId], references: [id], onDelete: Cascade)
+
+  @@unique([barangayId, documentType])
+  @@index([barangayId])
+  @@map("document_templates")
+}
+
+model BlotterRecord {
+  id               String        @id @default(uuid())
+  caseNumber       String        @unique
+  complainantId    String?
+  complainantName  String
+  respondentId     String?
+  respondentName   String
+  incidentType     IncidentType
+  incidentDate     DateTime
+  incidentLocation String
+  narrative        String        @db.Text
+  status           BlotterStatus @default(FILED)
+  filedById        String
+  hearingDate      DateTime?
+  resolution       String?       @db.Text
+  witnesses        Json?
+  barangayId       String
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  complainant Resident?        @relation("ComplainantResident", fields: [complainantId], references: [id], onDelete: SetNull)
+  respondent  Resident?        @relation("RespondentResident", fields: [respondentId], references: [id], onDelete: SetNull)
+  filedBy     User             @relation("FiledByUser", fields: [filedById], references: [id], onDelete: Restrict)
+  barangay    Barangay         @relation(fields: [barangayId], references: [id], onDelete: Cascade)
+  hearings    BlotterHearing[]
+
+  @@index([barangayId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("blotter_records")
+}
+
+model BlotterHearing {
+  id          String   @id @default(uuid())
+  blotterId   String
+  hearingDate DateTime
+  notes       String   @db.Text
+  attendees   String[]
+  createdAt   DateTime @default(now())
+
+  blotter BlotterRecord @relation(fields: [blotterId], references: [id], onDelete: Cascade)
+
+  @@index([blotterId])
+  @@map("blotter_hearings")
+}
+
+model OfficialReceipt {
+  id            String        @id @default(uuid())
+  orNumber      String        @unique
+  payerId       String?
+  payerName     String
+  purpose       String
+  amount        Decimal       @db.Decimal(10, 2)
+  paymentMethod PaymentMethod
+  issuedById    String
+  barangayId    String
+  voidedAt      DateTime?
+  voidReason    String?
+  voidedById    String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  payer    Resident? @relation("PayerResident", fields: [payerId], references: [id], onDelete: SetNull)
+  issuedBy User      @relation("IssuedByUser", fields: [issuedById], references: [id], onDelete: Restrict)
+  voidedBy User?     @relation("VoidedByUser", fields: [voidedById], references: [id], onDelete: SetNull)
+  barangay Barangay  @relation(fields: [barangayId], references: [id], onDelete: Cascade)
+
+  @@index([barangayId])
+  @@index([createdAt])
+  @@map("official_receipts")
+}
+
+model FeeConfiguration {
+  id           String       @id @default(uuid())
+  barangayId   String
+  documentType DocumentType
+  amount       Decimal      @db.Decimal(10, 2)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  barangay Barangay @relation(fields: [barangayId], references: [id], onDelete: Cascade)
+
+  @@unique([barangayId, documentType])
+  @@index([barangayId])
+  @@map("fee_configurations")
+}
+
+model BarangayOfficial {
+  id                  String           @id @default(uuid())
+  residentId          String?          @unique
+  fullName            String
+  position            OfficialPosition
+  termStart           DateTime
+  termEnd             DateTime
+  isActive            Boolean          @default(true)
+  committeeAssignment String?
+  barangayId          String
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  resident Resident? @relation("OfficialResident", fields: [residentId], references: [id], onDelete: SetNull)
+  barangay Barangay  @relation(fields: [barangayId], references: [id], onDelete: Cascade)
+
+  @@index([barangayId])
+  @@map("barangay_officials")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  barangayId String?
+  action     String
+  entity     String
+  entityId   String
+  oldValues  Json?
+  newValues  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  barangay Barangay? @relation(fields: [barangayId], references: [id], onDelete: SetNull)
+
+  @@index([barangayId])
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
